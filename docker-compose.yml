@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-delonko}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-delonko}
+      POSTGRES_DB: ${POSTGRES_DB:-delonko}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-delonko}:${POSTGRES_PASSWORD:-delonko}@db:5432/${POSTGRES_DB:-delonko}
+      DEVIATION_THRESHOLD_PCT: ${DEVIATION_THRESHOLD_PCT:-30}
+      MIN_COMPLETENESS_TO_SUBMIT: ${MIN_COMPLETENESS_TO_SUBMIT:-90}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
